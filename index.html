@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<title>الأدب والنصوص – رسمات ثلاثية الأبعاد</title>
+<style>
+:root{--ac:#7B5FA3;--bg:#0f1420}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Segoe UI",Tahoma,system-ui,sans-serif}
+#c{position:fixed;inset:0;touch-action:none}
+.ui{position:fixed;z-index:6}
+#start,#err{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 30%,#232b4a,#0f1420 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px}
+#start h1{margin:0;font-size:26px}#start p{margin:0;opacity:.8;line-height:1.8;font-size:16px;max-width:420px}
+.btn{font:inherit;border:0;border-radius:999px;padding:14px 38px;background:var(--ac);color:#fff;font-size:19px;box-shadow:0 6px 20px #7B5FA355}
+#brand{position:absolute;bottom:22px;font-size:13px;opacity:.6}
+#err{display:none;z-index:30}#err pre{white-space:pre-wrap;direction:ltr;font-size:12px;opacity:.7;max-width:90vw}
+#scan{left:0;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+#scan .fr{width:min(74vw,420px);aspect-ratio:1/.9;border-radius:22px;position:relative;
+ background:
+ linear-gradient(#fff,#fff) 0 0/34px 4px,linear-gradient(#fff,#fff) 0 0/4px 34px,
+ linear-gradient(#fff,#fff) 100% 0/34px 4px,linear-gradient(#fff,#fff) 100% 0/4px 34px,
+ linear-gradient(#fff,#fff) 0 100%/34px 4px,linear-gradient(#fff,#fff) 0 100%/4px 34px,
+ linear-gradient(#fff,#fff) 100% 100%/34px 4px,linear-gradient(#fff,#fff) 100% 100%/4px 34px;background-repeat:no-repeat;animation:pl 1.8s ease-in-out infinite}
+@keyframes pl{50%{opacity:.45;transform:scale(.97)}}
+#scan .tx{position:absolute;bottom:14%;left:0;right:0;text-align:center;font-size:17px;text-shadow:0 2px 8px #000}
+#panel{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;background:#0f1420e6;backdrop-filter:blur(8px);border:1px solid #ffffff22;border-radius:20px;padding:12px 14px 12px}
+#panel h2{margin:0 0 3px;font-size:18px}#panel p{margin:0 0 10px;font-size:13px;opacity:.78;line-height:1.6}
+#panel .row{display:flex;gap:8px;flex-wrap:wrap}
+#panel button{flex:1;min-width:90px;font:inherit;font-size:14px;border:0;border-radius:12px;padding:10px 8px;background:#262f4a;color:#fff}
+#panel button.on{background:var(--ac)}
+#dbg{top:10px;left:10px;font-size:12px;opacity:.7;display:none}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+"mindar-image-three":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"}}
+</script></head><body>
+<div id="c"></div>
+<div id="scan" class="ui"><div class="fr"></div><div class="tx">وجّه الكاميرا نحو الرسمة في الملزمة</div></div>
+<div id="dbg" class="ui"></div>
+<div id="panel" class="ui"><h2 id="pt"></h2><p id="pd"></p><div class="row"><button id="bPin"></button><button id="bLab" class="on">🏷 التسميات</button><button id="bRst">↺ إعادة الضبط</button></div></div>
+<div id="start"><h1>رسمات الملزمة ثلاثية الأبعاد</h1><p>اضغط «ابدأ» واسمح للكاميرا، ثم وجّهها نحو أي رسمة في الملزمة.<br>اسحب بإصبعك للتدوير، واقرص بإصبعين للتكبير.</p><button class="btn" id="go">ابدأ</button><div id="brand">حقوق الأستاذ صادق الأسدي</div></div>
+<div id="err"><h2>تعذّر التشغيل</h2><p id="em"></p><pre id="ed"></pre><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div>
+<script>setTimeout(function(){if(!window.__loaded){var g=document.getElementById("go");if(g){g.disabled=true;g.textContent="تعذّر تحميل المكتبات";var p=document.createElement("p");p.textContent="تأكد من اتصال الإنترنت ثم أعد فتح الصفحة.";document.getElementById("start").appendChild(p)}}},6000)</script>
+<script type="module">
+import * as THREE from 'three';
+import {MindARThree} from 'mindar-image-three';
+import {ParametricGeometry} from 'three/addons/geometries/ParametricGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+window.__loaded=1;
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const DEBUG=location.hash==='#debug';
+/* ====== ترتيب الأهداف في targets.mind ======
+   يجب أن يطابق ترتيب رفع الصور في أداة التحويل: 0 زهرة، 1 كيمياء، 2 فيزياء، 3 أحياء.
+   إذا ظهر مجسم لا يطابق الرسمة افتح الرابط مع #debug لتعرف رقم الهدف، ثم غيّر الأرقام هنا. */
+const ORDER=['flower','chem','phys','bio'];
+/* ---------- أدوات ---------- */
+const mat=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.05,clearcoat:.25,clearcoatRoughness:.4,...o});
+const sph=(p,r,c,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,40,28),mat(c,o));m.position.set(...p);return m};
+function cyl(a,b,r,c,o){const A=V3(...a),B=V3(...b),d=B.clone().sub(A);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),20),mat(c,o));
+ m.position.copy(A.clone().add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());return m}
+const tube=(pts,r,c,o,seg=24,rad=8)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))),seg,r,rad,false),mat(c,o));
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function mkLabel(text,color,W){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+ g.fillStyle='rgba(255,255,255,.97)';rr(g,6,8,500,112,56);g.fill();g.lineWidth=8;g.strokeStyle=color;g.stroke();
+ g.fillStyle='#1d1830';g.font='bold 60px Tahoma,"Segoe UI",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(text,256,68);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,toneMapped:false}));s.renderOrder=30;s.scale.set(W,W/4,1);return s}
+/* يبني النموذج النهائي: جسم + تسميات، موحّد الحجم (أكبر بُعد = 1) */
+function finish(body,labels,o){
+ const LW=o.lw,box=new THREE.Box3().setFromObject(body);
+ const lg=new THREE.Group();
+ labels.forEach(L=>{
+  const left=L.l[0]<L.a[0],ex=L.l[0]+(left?LW/2:-LW/2);
+  box.expandByPoint(V3(L.l[0]-LW/2,L.l[1]-LW/8,L.l[2]));box.expandByPoint(V3(L.l[0]+LW/2,L.l[1]+LW/8,L.l[2]));
+  const sp=mkLabel(L.t,L.c||'#7B5FA3',LW);sp.position.set(...L.l);lg.add(sp);
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(...L.a),V3(ex,L.l[1],L.l[2])]),new THREE.LineBasicMaterial({color:L.c||'#7B5FA3',depthTest:false,transparent:true,toneMapped:false}));ln.renderOrder=29;lg.add(ln);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(o.dot||.07,12,8),new THREE.MeshBasicMaterial({color:L.c||'#7B5FA3',depthTest:false,toneMapped:false}));dot.position.set(...L.a);dot.renderOrder=29;lg.add(dot);
+ });
+ const size=box.getSize(V3(0,0,0)),ctr=box.getCenter(V3(0,0,0));
+ const inner=new THREE.Group();inner.add(body);inner.add(lg);inner.position.copy(ctr).multiplyScalar(-1);
+ const pivot=new THREE.Group();pivot.add(inner);pivot.rotation.set(...(o.rot||[0,0,0]));
+ const root=new THREE.Group();root.add(pivot);root.scale.setScalar(1/Math.max(size.x,size.y,size.z));
+ root.userData.labels=lg;return root}
+/* ====== الزهرة ====== */
+function petalPos(u,v,P){
+ const th=P.th0+P.th1*v,up=P.L*(Math.sin(th)-Math.sin(P.th0))/P.th1,out=P.L*(Math.cos(P.th0)-Math.cos(th))/P.th1;
+ const w=P.W*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(v,1.6))),.7),a=(u-.5)*w,q=Math.pow(2*u-1,2);
+ return [a,up+P.cup*q*w*.55,out-P.cup*q*w*.25+P.ruf*Math.sin(u*Math.PI*6+v*4)*v*v+P.r0]}
+function leafGeo(P,c0,c1){
+ const g=new ParametricGeometry((u,v,t)=>{const p=petalPos(u,v,P);t.set(p[0],p[1],p[2])},28,30);
+ const uv=g.attributes.uv,n=uv.count,col=new Float32Array(n*3),a=new THREE.Color(c0),b=new THREE.Color(c1),c=new THREE.Color();
+ for(let i=0;i<n;i++){const u=uv.getX(i),v=uv.getY(i),e=Math.abs(2*u-1),t=Math.min(1,Math.pow(v,1.3)*(.75+.35*e));c.copy(a).lerp(b,t);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g}
+const rotY=(p,f)=>[p[0]*Math.cos(f)+p[2]*Math.sin(f),p[1],-p[0]*Math.sin(f)+p[2]*Math.cos(f)];
+function flower(){
+ const b=new THREE.Group(),PET={L:2.9,W:2.0,th0:.25,th1:1.05,cup:.4,ruf:.07,r0:.55},SEP={L:1.7,W:.95,th0:.95,th1:.5,cup:.1,ruf:.02,r0:.5};
+ const petGeo=leafGeo(PET,'#fff3f6','#e17b9d'),sepGeo=leafGeo(SEP,'#4f7d32','#7da64a');
+ const pm=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55,sheen:1,sheenColor:new THREE.Color('#ffffff'),sheenRoughness:.4}),
+       sm=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6});
+ for(let i=0;i<5;i++){const m=new THREE.Mesh(petGeo,pm);m.rotation.y=i*2*Math.PI/5+.3;b.add(m);
+  const s=new THREE.Mesh(sepGeo,sm);s.rotation.y=i*2*Math.PI/5+.3+Math.PI/5;s.position.y=-.3;b.add(s)}
+ const pts=[];[[.001,-.6],[.35,-.56],[.62,-.42],[.78,-.17],[.82,.04],[.74,.12]].forEach(p=>pts.push(new THREE.Vector2(p[0],p[1])));
+ b.add(new THREE.Mesh(new THREE.LatheGeometry(pts,40),mat('#6f9a3d',{side:THREE.DoubleSide})));
+ b.add(tube([[0,-3.4,0],[.38,-2.5,.15],[.16,-1.4,0],[0,-.5,0]],.17,'#6b5a3a',{roughness:.7}));
+ // الأسدية
+ let best=null;
+ for(let i=0;i<15;i++){const a=i*2*Math.PI/15+.1,r=.55+(i%3)*.06,k=(i*7)%5/4,ex=.8+.15*(i%2),ty=1.7+.35*k,
+   base=[Math.cos(a)*r*.9,.08,Math.sin(a)*r*.9],mid=[Math.cos(a)*(r+.45),.95,Math.sin(a)*(r+.45)],tip=[Math.cos(a)*(r+ex),ty,Math.sin(a)*(r+ex)];
+  b.add(tube([base,mid,tip],.022,'#f1d3da',{roughness:.5},20,6));
+  const an=new THREE.Mesh(new THREE.SphereGeometry(.08,18,12),mat('#d9982a',{roughness:.5}));an.position.set(...tip);an.scale.set(1,1.7,1);b.add(an);
+  if(!best||tip[0]<best.tip[0])best={tip,mid}}
+ // الكربلة: مبيض مقطوع + بويضة + قلم + ميسم + أنبوب اللقاح
+ const gap=1.4,og=new THREE.SphereGeometry(.55,56,36,Math.PI/2+gap/2,2*Math.PI-gap);
+ const ov=new THREE.Mesh(og,mat('#7fae45',{side:THREE.FrontSide}));ov.scale.set(1,1.45,1);ov.position.y=.5;b.add(ov);
+ const ovi=new THREE.Mesh(og,mat('#d9e790',{side:THREE.BackSide}));ovi.scale.set(1,1.45,1);ovi.position.y=.5;b.add(ovi);
+ b.add(sph([0,.5,.06],.17,'#fff0a8',{emissive:new THREE.Color('#ffe680'),emissiveIntensity:.35}));
+ b.add(tube([[0,1.2,0],[.08,2.0,.03],[.05,2.7,0],[0,3.2,0]],.09,'#9dc65a',{transparent:true,opacity:.62,depthWrite:false},28,12));
+ b.add(tube([[0,3.15,0],[.02,2.4,0],[0,1.5,0],[0,.66,.03]],.024,'#fff2a0',{emissive:new THREE.Color('#ffe680'),emissiveIntensity:.6},28,6));
+ const st=sph([0,3.3,0],.17,'#dfe88f');st.scale.set(1.25,.8,1.25);b.add(st);
+ const PK='#d6537e',ST='#c98a1b',CA='#3f7a2c',PI='#4d8a3a';
+ const pp=rotY(petalPos(.2,.8,PET),3*2*Math.PI/5+.3),sp=rotY(petalPos(.5,.75,SEP),2*2*Math.PI/5+.3+Math.PI/5);sp[1]-=.3;
+ const R=4.2,Lf=-4.2;
+ const labels=[
+  {t:'الميسم',a:[0,3.38,0],l:[R,3.9,0],c:PI},{t:'القلم',a:[.07,2.45,0],l:[R,2.85,0],c:PI},
+  {t:'أنبوب اللقاح',a:[.02,1.85,0],l:[R,1.8,0],c:PI},{t:'المبيض',a:[.55,.75,0],l:[R,.75,0],c:PI},{t:'البويضة',a:[0,.5,.06],l:[R,-.3,0],c:PI},
+  {t:'المتك',a:best.tip,l:[Lf,3.9,0],c:ST},{t:'الخيط',a:best.mid,l:[Lf,2.85,0],c:ST},
+  {t:'التويج',a:pp,l:[Lf,1.3,0],c:PK},{t:'الكأس',a:sp,l:[Lf,-.9,0],c:CA}];
+ const root=finish(b,labels,{lw:3.1,rot:[.25,-.55,0],dot:.07});
+ return {root,title:'تركيب الزهرة',desc:'الكأس والتويج (أجزاء مساعدة) · الأسدية: متك وخيط (العضو المذكر) · الكربلة: ميسم وقلم ومبيض وبويضة (العضو المؤنث).'}}
+/* ====== الكيمياء ====== */
+function chem(){const b=new THREE.Group(),Hs=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(v=>V3(...v).normalize().multiplyScalar(1.9).toArray());
+ b.add(sph([0,0,0],.95,'#3b4252',{roughness:.25}));
+ Hs.forEach(h=>{b.add(cyl([0,0,0],h,.13,'#aab3c5'));b.add(sph(h,.62,'#f4f6fa',{roughness:.2}))});
+ const labels=[{t:'ذرة كربون (C)',a:[0,.2,.95],l:[-3.7,2.1,0],c:'#3b4252'},{t:'ذرة هيدروجين (H)',a:Hs[0],l:[3.7,2.4,0],c:'#5a6b8c'},
+  {t:'رابطة تساهمية',a:[Hs[1][0]/2,Hs[1][1]/2,Hs[1][2]/2],l:[3.7,-1.2,0],c:'#7B5FA3'},{t:'الزاوية 109.5°',a:[0,0,0],l:[-3.7,-1.4,0],c:'#B5495B'}];
+ return {root:finish(b,labels,{lw:2.9,rot:[-.35,.6,0],dot:.08}),title:'جزيء الميثان CH₄',desc:'ذرة كربون في المركز ترتبط بأربع ذرات هيدروجين بزوايا 109.5° (شكل رباعي السطوح).'}}
+/* ====== الفيزياء ====== */
+function phys(){const b=new THREE.Group(),z=1.1;
+ const s=new THREE.Shape();s.moveTo(-2,0);s.lineTo(2,0);s.lineTo(-2,2.2);s.closePath();
+ const pr=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:2*z,bevelEnabled:false}),mat('#5c7aa8',{roughness:.6}));pr.position.z=-z;b.add(pr);
+ const ang=Math.atan2(2.2,4),blk=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,1.3),mat('#e8a95b'));blk.rotation.z=-ang;
+ const n=V3(Math.sin(ang),Math.cos(ang),0),mid=V3(0,1.1,0).add(n.clone().multiplyScalar(.45));blk.position.copy(mid);b.add(blk);
+ const dn=V3(-Math.cos(ang),Math.sin(ang),0),arr=(d,c,l)=>{b.add(new THREE.ArrowHelper(d.clone().normalize(),mid,l,c,.4,.22));return mid.clone().add(d.clone().normalize().multiplyScalar(l)).toArray()};
+ const tw=arr(V3(0,-1,0),0xff6b6b,2.1),tn=arr(n,0x5ee08a,1.7),tf=arr(dn,0xffd45e,1.4);
+ const labels=[{t:'الوزن (W)',a:tw,l:[tw[0]+2.4,tw[1]-.5,0],c:'#d33'},{t:'رد الفعل (N)',a:tn,l:[tn[0]+2.6,tn[1]+.3,0],c:'#2a9a4a'},
+  {t:'الاحتكاك (f)',a:tf,l:[tf[0]-2.7,tf[1]+.4,0],c:'#c98a1b'},{t:'المستوى المائل',a:[1.2,.5,z],l:[3.6,-.7,0],c:'#355A7C'}];
+ return {root:finish(b,labels,{lw:2.9,rot:[-.25,.7,0],dot:.07}),title:'جسم على مستوى مائل',desc:'الوزن W نحو الأسفل، رد الفعل العمودي N عمودي على المستوى، والاحتكاك f يعاكس الحركة على المستوى.'}}
+/* ====== الأحياء ====== */
+function bio(){const b=new THREE.Group(),N=22,R=1.2,rise=.34,P=(i,k)=>{const t=i*.55+k*Math.PI;return [R*Math.cos(t),(i-N/2)*rise,R*Math.sin(t)]},cols=[[0xff7a7a,0x7ab8ff],[0xffd45e,0x5ee08a]];
+ for(let i=0;i<N;i++){const a=P(i,0),c=P(i,1),m=a.map((x,j)=>(x+c[j])/2),cc=cols[i%2];
+  b.add(cyl(a,m,.07,cc[0]));b.add(cyl(m,c,.07,cc[1]));b.add(sph(a,.2,'#c9a7ff'));b.add(sph(c,.2,'#c9a7ff'));
+  if(i<N-1){b.add(cyl(a,P(i+1,0),.06,'#c9a7ff'));b.add(cyl(c,P(i+1,1),.06,'#c9a7ff'))}}
+ const labels=[{t:'الهيكل: سكر وفوسفات',a:P(16,0),l:[-4.2,2.7,0],c:'#7B5FA3'},{t:'أزواج القواعد',a:P(10,0).map((x,j)=>(x+P(10,1)[j])/2),l:[4.2,.3,0],c:'#5E7C63'},
+  {t:'A – T',a:P(8,0).map((x,j)=>(x+P(8,1)[j])/2),l:[4.2,-1.6,0],c:'#d55'},{t:'G – C',a:P(5,0).map((x,j)=>(x+P(5,1)[j])/2),l:[-4.2,-3,0],c:'#5a5'}];
+ return {root:finish(b,labels,{lw:3.2,rot:[-.15,.4,0],dot:.08}),title:'جزيء DNA – اللولب المزدوج',desc:'سلسلتان ملتفتان تربط بينهما أزواج القواعد النيتروجينية (A-T و G-C) بروابط هيدروجينية.'}}
+const BUILD={flower,chem,phys,bio};
+/* ====== التشغيل ====== */
+const $=id=>document.getElementById(id);
+function fail(e){try{$('em').textContent='تأكد أن الرابط يبدأ بـ https وأنك سمحت للكاميرا، وأن الإنترنت يعمل.';$('ed').textContent=String(e&&e.stack||e);$('err').style.display='flex';$('start').remove()}catch(_){}}
+addEventListener('error',e=>{if(!window.__ok)fail(e.error||e.message)});
+$('go').onclick=async()=>{
+ $('go').disabled=true;$('go').textContent='جارٍ التحميل…';
+ try{
+  const mindar=new MindARThree({container:$('c'),imageTargetSrc:'./targets.mind?v=3',uiLoading:'no',uiScanning:'no',uiError:'no',filterMinCF:.0005,filterBeta:600,missTolerance:12,warmupTolerance:4});
+  const {renderer,scene,camera}=mindar;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x556677,.9));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(2,4,5);scene.add(dl);
+  scene.add(camera);
+  const S=[];let cur=-1;
+  const ANCH=.92;
+  ORDER.forEach((name,i)=>{const m=BUILD[name](),holder=new THREE.Group();holder.add(m.root);holder.userData={base:ANCH,user:1};
+   const e={i,m,holder,anchor:mindar.addAnchor(i),tracked:false,pinned:false,dismissed:false,tw:null,labels:true};S.push(e);
+   e.anchor.onTargetFound=()=>found(e);e.anchor.onTargetLost=()=>lost(e)});
+  const apply=h=>h.scale.setScalar(h.userData.base*h.userData.user);
+  function anchored(e){const h=e.holder;h.removeFromParent();e.anchor.group.add(h);h.position.set(0,0,.1);h.quaternion.identity();h.userData.base=ANCH;h.userData.user=1;apply(h);h.visible=true;e.pinned=false;e.tw=null}
+  function hide(e){e.holder.removeFromParent();e.pinned=false;e.tw=null}
+  function pin(e){const h=e.holder;scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+   const rel=new THREE.Matrix4().copy(camera.matrixWorld).invert().multiply(h.matrixWorld);
+   h.removeFromParent();camera.add(h);rel.decompose(h.position,h.quaternion,h.scale);
+   let dist=Math.abs(h.position.z);if(!isFinite(dist)||dist<.05)dist=1.5;
+   const vh=2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),vw=vh*camera.aspect,s=Math.min(vh*.6,vw*.9);
+   e.tw={t0:performance.now(),dur:500,p0:h.position.clone(),s0:h.scale.x,p1:V3(0,vh*.06,-dist),s1:s};
+   h.userData.base=s;h.userData.user=1;e.pinned=true;h.visible=true}
+  function found(e){S.forEach(o=>{if(o!==e&&o.pinned)hide(o)});e.tracked=true;e.dismissed=false;anchored(e);cur=e.i;if(DEBUG){$('dbg').style.display='block';$('dbg').textContent='هدف رقم '+e.i+' ('+ORDER[e.i]+')'}ui()}
+  function lost(e){e.tracked=false;if(cur===e.i&&!e.dismissed)pin(e);else if(e.dismissed){hide(e);cur=-1}ui()}
+  function ui(){const e=S[cur],p=$('panel'),sc=$('scan');
+   if(!e){p.style.display='none';sc.style.display='flex';return}
+   sc.style.display='none';p.style.display='block';$('pt').textContent=e.m.title;$('pd').textContent=e.m.desc;
+   $('bPin').textContent=e.pinned?'✕ إغلاق':'📌 تثبيت';$('bLab').classList.toggle('on',e.labels)}
+  $('bPin').onclick=()=>{const e=S[cur];if(!e)return;
+   if(e.pinned){if(e.tracked){e.dismissed=true}hide(e);cur=-1}else{pin(e)}ui()};
+  $('bLab').onclick=()=>{const e=S[cur];if(!e)return;e.labels=!e.labels;e.m.root.userData.labels.visible=e.labels;ui()};
+  $('bRst').onclick=()=>{const e=S[cur];if(!e)return;e.holder.quaternion.identity();if(e.pinned){const q=e.holder.userData;q.user=1;apply(e.holder)}else{e.holder.userData.user=1;apply(e.holder)}};
+  // لمس: سحب = تدوير، قرص = تكبير
+  const pts=new Map();let pd=0;const act=()=>S[cur];
+  document.addEventListener('pointerdown',ev=>{if(ev.target.closest('.ui button'))return;pts.set(ev.pointerId,[ev.clientX,ev.clientY]);pd=0});
+  document.addEventListener('pointermove',ev=>{const e=act();if(!e||!pts.has(ev.pointerId))return;const o=pts.get(ev.pointerId);
+   if(pts.size===1){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler((ev.clientY-o[1])*.012,(ev.clientX-o[0])*.012,0));e.holder.quaternion.premultiply(q)}
+   pts.set(ev.pointerId,[ev.clientX,ev.clientY]);
+   if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd){const u=e.holder.userData;u.user=Math.max(.35,Math.min(5,u.user*d/pd));apply(e.holder)}pd=d}});
+  const up=ev=>{pts.delete(ev.pointerId);pd=0};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  await mindar.start();window.__ok=1;$('start').remove();ui();
+  renderer.setAnimationLoop(()=>{const now=performance.now();
+   S.forEach(e=>{if(e.pinned&&e.tw){const k=Math.min(1,(now-e.tw.t0)/e.tw.dur),t=1-Math.pow(1-k,3);e.holder.position.lerpVectors(e.tw.p0,e.tw.p1,t);e.holder.userData.base=e.tw.s0+(e.tw.s1-e.tw.s0)*t;apply(e.holder);if(k>=1)e.tw=null}});
+   renderer.render(scene,camera)});
+ }catch(err){fail(err)}
+};
+</script></body></html>
